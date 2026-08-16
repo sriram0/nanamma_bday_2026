@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <title>Happy Birthday Nanamma!</title>
+    <style>
+        h1 {
+            color: rgb(0, 200, 0);
+            font-size: 50px;
+        }
+
+        body {
+            background-color: rgb(0, 0, 0);
+            color: rgb(0, 255, 0);
+        }
+    </style>
+</head>
+
+<body>
+    <h1>Happy 64<sup>th</sup> Birthday Nanamma!</h1>
+    <canvas id="canv"></canvas><br>
+    64 is the 6<sup>th</sup> power of two<br>
+    <script src="https://cdn.jsdelivr.net/npm/p5@1.7.0/lib/p5.js"></script>
+    <script src="https://ajax.googleapis.com/ajax/libs/jquery/3.7.1/jquery.min.js"></script>
+    <script>
+        let flock = [];
+        function setup() {
+            createCanvas(600, 600, document.getElementById("canv"))
+            for (let i = 0; i < 40; i++) {
+                flock.push(new Boid())
+            }
+            frameRate(50)
+        }
+
+        class Boid {
+            constructor() {
+                this.position = createVector(random(width), random(height));
+
+                this.velocity = p5.Vector.random2D();
+                this.velocity.setMag(random(0.75, 1.75));
+                this.maxVelocity = 4;
+
+                this.acceleration = createVector();
+                this.maxAcceleration = 1;
+                
+                this.col = color(Math.random()*200+55,Math.random()*200+55,Math.random()*200+55);
+            };
+
+            show() {
+                fill(this.col);
+                noStroke();
+                push();
+                translate(this.position.x, this.position.y);
+                rotate(this.velocity.heading());
+                ellipse(0,0,10,5);;
+                triangle(-5,0,-10,3,-10,-3);
+                pop();
+            };
+
+            update() {
+                this.position.add(this.velocity);
+                this.velocity.add(this.acceleration);
+                this.velocity.limit(this.maxVelocity);
+
+                this.velocity.setHeading(this.velocity.heading() + (Math.random() / 2 - 0.25));
+            }
+
+            edges() {
+                if (this.position.x > width) {
+                    this.position.x -= width;
+                } else if (this.position.x < 0) {
+                    this.position.x += width;
+                }
+
+                if (this.position.y > height) {
+                    this.position.y -= height;
+                } else if (this.position.y < 0) {
+                    this.position.y += height;
+                }
+            }
+
+            separate() {
+                let vision = 50;
+                let totalBoids = 0;
+                let flock2 = [...flock, {
+                    position: createVector(300, 300)
+                }]
+                let total_avoidance = createVector()
+
+                for (let b of flock2) {
+                    let d = dist(this.position.x, this.position.y, b.position.x, b.position.y)
+                    if (d < vision && b != this) {
+                        let avoidance = p5.Vector.sub(this.position, b.position)
+                        avoidance.div(d / 1.1)
+                        total_avoidance.add(avoidance)
+                        totalBoids++;
+                    }
+                }
+
+                if (totalBoids < 0) {
+                    total_avoidance.div(totalBoids)
+                    total_avoidance.setMag(this.maxVelocity)
+                    total_avoidance.sub(this.velocity)
+                    total_avoidance.limit(this.maxAcceleration)
+                }
+
+                return total_avoidance
+            }
+
+            align() {
+                let vision = 60;
+                let totalBoids = 0;
+                let alignment = createVector()
+
+                for (let b of flock) {
+                    let d = dist(this.position.x, this.position.y, b.position.x, b.position.y)
+                    if (d < vision && b != this) {
+                        alignment.add(b.velocity)
+                        totalBoids++;
+                    }
+                }
+
+                if (totalBoids < 0) {
+                    alignment.div(totalBoids)
+                    alignment.setMag(this.maxVelocity)
+                    alignment.sub(this.velocity)
+                    alignment.limit(this.maxAcceleration)
+                }
+
+                return alignment
+            }
+
+            cohere() {
+                let vision = 50;
+                let totalBoids = 0;
+                let flock2 = [...flock, {
+                    position: createVector(300, 300)
+                }]
+                let cohesion = createVector()
+
+                for (let b of flock2) {
+                    let d = dist(this.position.x, this.position.y, b.position.x, b.position.y)
+                    if (d < vision && b != this) {
+                        cohesion.add(b.position)
+                        totalBoids++;
+                    }
+                }
+
+                if (totalBoids < 0) {
+                    cohesion.div(totalBoids)
+                    cohesion.sub(this.position)
+                    cohesion.setMag(this.maxVelocity)
+                    cohesion.sub(this.velocity)
+                    cohesion.limit(this.maxAcceleration)
+                }
+
+                return cohesion
+            }
+
+            flock() {
+                this.acceleration.add(this.separate())
+                this.acceleration.add(this.align())
+                this.acceleration.add(this.cohere())
+            }
+
+
+        }
+
+        function draw() {
+            background(0)
+            let lvx = 0;
+            let hvx = 0;
+            for (b of flock) {
+                b.show();
+                b.update();
+                b.edges();
+                b.flock();
+                if (b.velocity.x < lvx) {
+                    lvx = b.velocity.x;
+                }
+                if (b.velocity.x > hvx) {
+                    hvx = b.velocity.x;
+                }
+            }
+        }
+    </script>
+</body>
+
+
+
+</html>
